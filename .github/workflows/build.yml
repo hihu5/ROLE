@@ -1,0 +1,54 @@
+name: Build YSUF PROJECT APK
+
+# Jalan otomatis tiap push ke branch main, atau bisa dipicu manual
+# lewat tab "Actions" di repo GitHub (tombol "Run workflow").
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    name: Build release APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout kode
+        uses: actions/checkout@v4
+
+      - name: Setup Java (dibutuhkan Android Gradle)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.0'
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analisa kode (opsional, boleh dihapus kalau belum rapi)
+        run: flutter analyze --no-fatal-infos
+        continue-on-error: true
+
+      - name: Build APK (release)
+        run: flutter build apk --release
+
+      # Kalau nanti punya keystore sendiri untuk signing produksi,
+      # tambahkan step decode keystore + key.properties di sini
+      # SEBELUM step "Build APK" di atas, lalu set signingConfig
+      # di android/app/build.gradle.
+
+      - name: Upload APK sebagai artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ysuf-project-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14
